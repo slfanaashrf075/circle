@@ -1,13 +1,18 @@
-import type { ChangeEvent } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import { useState } from "react";
 import { postsService } from "../services/postsService";
 
-export default function CreatePost({getPosts}: {getPosts: () => getPosts<void>}) {
+interface CreatePostProps {
+  getPosts: () => Promise<void>;
+}
+
+export default function CreatePost({ getPosts }: CreatePostProps) {
   const [showForm, setShowForm] = useState<boolean>(false);
   const [caption, setCaption] = useState<string>("");
   const [imgPreview, setImgPreview] = useState<string | null>(null);
   const [imgFile, setImgFile] = useState<File | null>(null);
- const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
   function handleImageChange(e: ChangeEvent<HTMLInputElement>): void {
     const file = e.target.files?.[0];
 
@@ -18,39 +23,31 @@ export default function CreatePost({getPosts}: {getPosts: () => getPosts<void>})
   }
 
   function removeImg(): void {
-    if (imgPreview) {
-      URL.revokeObjectURL(imgPreview);
-    }
-
-  
+    if (imgPreview) URL.revokeObjectURL(imgPreview);
+    setImgPreview(null);
+    setImgFile(null);
   }
 
- async function handlePosting(e: React.FormEvent<HTMLFormElement>): void {
+  async function handlePosting(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setIsLoading(true)
- const response = await postsService.CreatePost(caption, imgFile);
-
-  
     if (!caption.trim() && !imgFile) return;
 
-    console.log({
-      body: caption,
-      image: imgFile,
-    });
-
-    setCaption("");
-    setImgFile(null);
-    setShowForm(false);
-     setIsLoading(false);
-     getPosts();
+    setIsLoading(true);
+    try {
+      await postsService.CreatePost(caption, imgFile);
+      setCaption("");
+      removeImg();
+      setShowForm(false);
+      await getPosts();
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
     <div className="bg-white rounded-lg shadow-md p-6 mb-6">
       {showForm ? (
         <form onSubmit={handlePosting} className="space-y-4">
-
-          {/* Caption Input */}
           <div>
             <textarea
               value={caption}
@@ -61,7 +58,6 @@ export default function CreatePost({getPosts}: {getPosts: () => getPosts<void>})
             />
           </div>
 
-          {/* Image Preview */}
           {imgPreview && (
             <div className="relative">
               <img
@@ -80,9 +76,7 @@ export default function CreatePost({getPosts}: {getPosts: () => getPosts<void>})
             </div>
           )}
 
-          {/* Action Buttons */}
           <div className="flex items-center justify-between">
-
             <label className="cursor-pointer flex items-center gap-2 text-green-600">
               <span>📷</span>
               Add Photo
@@ -107,40 +101,39 @@ export default function CreatePost({getPosts}: {getPosts: () => getPosts<void>})
               >
                 Cancel
               </button>
-<button
-disabled={isLoading || (caption == "" && imgFile == null)}
-  type="submit"
-  className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
->
-  {isLoading ? (
-    <span className="flex items-center space-x-2">
-      <svg
-        className="animate-spin h-4 w-4"
-        fill="none"
-        viewBox="0 0 24 24"
-      >
-        <circle
-          className="opacity-25"
-          cx="12"
-          cy="12"
-          r="10"
-          stroke="currentColor"
-          strokeWidth="4"
-        ></circle>
-        <path
-          className="opacity-75"
-          fill="currentColor"
-          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-        ></path>
-      </svg>
-      <span>Posting...</span>
-    </span>
-  ) : (
-    "Post"
-  )}
-</button>
+              <button
+                disabled={isLoading || (caption == "" && imgFile == null)}
+                type="submit"
+                className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isLoading ? (
+                  <span className="flex items-center space-x-2">
+                    <svg
+                      className="animate-spin h-4 w-4"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                      ></path>
+                    </svg>
+                    <span>Posting...</span>
+                  </span>
+                ) : (
+                  "Post"
+                )}
+              </button>
             </div>
-
           </div>
         </form>
       ) : (
@@ -161,7 +154,3 @@ disabled={isLoading || (caption == "" && imgFile == null)}
     </div>
   );
 }
-
-
-
-

@@ -3,7 +3,7 @@ import type { Comment } from "./comment";
 export interface Post {
   _id: string;
   body: string;
-  image: string;
+  image?: string;
   privacy: "public" | "private";
   user: {
     _id: string;

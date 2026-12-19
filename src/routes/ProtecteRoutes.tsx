@@ -1,6 +1,6 @@
 import { useContext, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
-import { authContext } from "../contexts/authContext";
+import { authContext } from "../contexts/auth-context";
 
 type ProtectedRoutesprops = {
     children: ReactNode;
