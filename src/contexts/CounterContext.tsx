@@ -1,25 +1,9 @@
+import { useState, type ReactNode } from "react";
+import { counterContext } from "./counter-context";
 
-import {
-  createContext,
-  useState,
-  type Dispatch,
-  type ReactNode,
-  type SetStateAction,
-} from "react";
-
-type CounterContextType = {
-  counter: number;
-  setCounter: Dispatch<SetStateAction<number>>;
-};
-
-type CounterContextProviderProps = {
+interface CounterContextProviderProps {
   children: ReactNode;
-};
-
-export const counterContext = createContext<CounterContextType>({
-  counter: 0,
-  setCounter: () => {},
-});
+}
 
 export default function CounterContextProvider({
   children,

@@ -13,70 +13,64 @@ export default function PostDetails() {
   const [post, setPost] = useState<Post>();
   const [comments, setComments] = useState<Comment[]>([]);
 
-  async function getPostDetails() {
-    const response = await postsService.getPostDetails(postId!);
-    setPost(response.data.post);
+  async function refreshPost() {
+    if (!postId) return;
+    const [postResponse, commentsResponse] = await Promise.all([
+      postsService.getPostDetails(postId),
+      commentsService.getPostComments(postId),
+    ]);
+    setPost(postResponse.data.post);
+    setComments(commentsResponse.data.comments);
   }
 
-  async function getPostComments() {
-    const response = await commentsService.getPostComments(postId!);
-    setComments(response.data.comments);
-  }
-
-  async function deletePost(postId: string) {
-    const response = await postsService.deletePost(postId);
+  async function deletePost(id: string) {
+    await postsService.deletePost(id);
     navigate("/");
   }
 
-  async function createComment(postId: string, commentContent: string) {
-    const formData = new FormData();
-    formData.set("content", commentContent);
-
-    const response = await commentsService.createComment(postId, formData);
-
-    getPostDetails();
-    getPostComments();
+  async function deleteComment(id: string, commentId: string) {
+    await commentsService.deleteComment(id, commentId);
+    await refreshPost();
   }
 
-  async function deleteComment(postId: string, commentId: string) {
-    const response = await commentsService.deleteComment(postId, commentId);
- getPostDetails();
-    getPostComments();
-  }
-
-  async function editComment(postId: string,commentId: string,formData: FormData) {
-    const response = await commentsService.updateComment(
-      postId,
-      commentId,
-      formData
-    );
- getPostDetails();
-   await getPostComments();
-    console.log(response);
-    
+  async function editComment(id: string, commentId: string, formData: FormData) {
+    await commentsService.updateComment(id, commentId, formData);
+    await refreshPost();
   }
 
   useEffect(() => {
-    getPostDetails();
-    getPostComments();
-  }, []);
+    if (!postId) return;
+
+    let isCancelled = false;
+
+    Promise.all([
+      postsService.getPostDetails(postId),
+      commentsService.getPostComments(postId),
+    ]).then(([postResponse, commentsResponse]) => {
+      if (isCancelled) return;
+      setPost(postResponse.data.post);
+      setComments(commentsResponse.data.comments);
+    });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [postId]);
 
   return (
-    <div>
-      <h1>PostDetails</h1>
+    <div className="max-w-4xl mx-auto">
+      <h1 className="mb-4 text-2xl font-bold">Post Details</h1>
 
       {post && (
         <PostCard
           {...post}
           comments={comments}
           deletePost={deletePost}
-          createComment={createComment}
           deleteComment={deleteComment}
+          getPosts={refreshPost}
           editComment={editComment}
         />
       )}
     </div>
   );
 }
-
-

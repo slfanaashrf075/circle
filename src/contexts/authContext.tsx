@@ -1,69 +1,55 @@
 import axios from "axios";
-
-import { createContext, useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { User } from "../interfaces/user";
+import { authContext } from "./auth-context";
 
-
-type AuthContextProviderProps = {
+interface AuthContextProviderProps {
   children: ReactNode;
-};
-
-type authContextType= {
-
-    isAuthenticated: boolean;
-    setIsAuthenticated: Dispatch<SetStateAction<boolean>>
-    user?: User;
-    logout: () => void;
-   
 }
- export const authContext = createContext<authContextType>({
-    isAuthenticated: false,
-    setIsAuthenticated: () => {},
-    logout: () => {},
-})
 
+export default function AuthContextProvider({ children }: AuthContextProviderProps) {
+  const [isAuthenticated, setIsAuthenticated] = useState(!!localStorage.getItem("token"));
+  const [user, setUser] = useState<User>();
 
-export  default function AuthContextProvider({children}: AuthContextProviderProps){
-    const [isAuthenticated, setIsAuthenticated] = useState(!!localStorage.getItem("token"),);
+  useEffect(() => {
+    if (!localStorage.getItem("token")) return;
 
+    let isCancelled = false;
 
-const [user, setUser] = useState<User>()
-
-
-useEffect(() => {
-if(localStorage.getItem("token")) {
-    getUserProfile();
-}
-},[isAuthenticated]);
-
-
-function getUserProfile(){
-    axios.get("https://route-posts.routemisr.com//users/profile-data",{
-        headers:{
-            token:localStorage.getItem("token")
+    axios
+      .get("https://route-posts.routemisr.com/users/profile-data", {
+        headers: {
+          token: localStorage.getItem("token"),
+        },
+      })
+      .then((res) => {
+        if (isCancelled) return;
+        const nextUser: User = res.data.data.user;
+        setUser(nextUser);
+      })
+      .catch((err) => {
+        if (isCancelled) return;
+        if (err.response && err.response.status == 401) {
+          localStorage.removeItem("token");
+          setIsAuthenticated(false);
+          setUser(undefined);
         }
-    }).then((res) =>{
-       const user: User = res.data.data.user;
-       setUser(user);
-    }).catch((err) => {
-        if(err.response && err.response.status == 401){
-            localStorage.removeItem("token")
-            setIsAuthenticated(false)
-        }
-    }).finally(() => {
+      });
 
-    })
-}
+    return () => {
+      isCancelled = true;
+    };
+  }, [isAuthenticated]);
 
-function logout(){
-    localStorage.removeItem("token")
-    setIsAuthenticated(false)
+  function logout() {
+    localStorage.removeItem("token");
+    setIsAuthenticated(false);
     setUser(undefined);
-}
+  }
 
-    return(
-    <authContext.Provider value={{isAuthenticated, setIsAuthenticated, user, logout }}>
-{children}
+  return (
+    <authContext.Provider value={{ isAuthenticated, setIsAuthenticated, user, logout }}>
+      {children}
     </authContext.Provider>
-    );
+  );
 }

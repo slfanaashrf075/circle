@@ -1,4 +1,3 @@
-
 import {
   Avatar,
   Button,
@@ -9,41 +8,38 @@ import {
   Input,
 } from "@heroui/react";
 import { Edit2, MoreHorizontal, Trash } from "lucide-react";
-import { useContext, useRef, useState } from "react";
+import { useContext, useState } from "react";
 import { timeAgo } from "../Pages/helpers/date";
-
-import { authContext } from "../contexts/authContext";
-
+import { authContext } from "../contexts/auth-context";
 import type { Comment } from "../interfaces/comment";
 
-
-type PostCommentProps = {
+interface PostCommentProps {
   comment: Comment;
   postCreatorId: string;
   deleteComment: (postId: string, commentId: string) => Promise<void>;
-    editComment: (postId: string, commentId: string, formData: FormData) => Promise<void>;
-};
+  editComment: (postId: string, commentId: string, formData: FormData) => Promise<void>;
+}
 
 export default function PostComment({
   comment,
   postCreatorId,
   deleteComment,
-  editComment
+  editComment,
 }: PostCommentProps) {
-  // const { userData } = useContext(authContext);
+  const { user } = useContext(authContext);
   const [isInEditMode, setIsInEditMode] = useState(false);
-// const [commentContent, setcommentContent] = useState(comment.content);
-const editCommentInput = useRef(null)
+  const [commentContent, setCommentContent] = useState(comment.content);
 
+  const canManageComment =
+    comment.commentCreator._id == user?._id || postCreatorId == user?._id;
 
-  async function handelEditComment(){
-const commentContent = (editCommentInput.current as HTMLInputElement | null)?.value;
-const formData = new FormData();
-formData.set("content", commentContent ?? "");
-const response = await editComment(comment.post, comment._id, formData);
- console.log(response);
- setIsInEditMode(false);
+  async function handleEditComment() {
+    const formData = new FormData();
+    formData.set("content", commentContent);
+    await editComment(comment.post, comment._id, formData);
+    setIsInEditMode(false);
   }
+
   return (
     <div className="flex items-start gap-2 pt-1">
       <Avatar
@@ -59,26 +55,33 @@ const response = await editComment(comment.post, comment._id, formData);
             <p className="text-xs font-semibold">
               {comment.commentCreator.name}
             </p>
-{isInEditMode ? (
-  <div>
-  <Input variant="bordered" className="mt-2 w-full" defaultValue= {comment.content}
-  // onChange={(e) => setcommentContent(e.target.value)}
-  ref={editCommentInput}
-  />
-  <div className="mt-3 flex gap-2 justify-end">
-    <Button onPress={() => setIsInEditMode(false)}>Cancel</Button>
-     <Button disabled={(editCommentInput.current as HTMLInputElement | null)?.value == ""} onPress={handelEditComment} color="primary">Edit</Button>
-  </div>
-  </div>
-) : (
-            <p className="text-sm text-default-700 wrap-break-word">
-              {comment.content}
-            </p>
-  )}
+            {isInEditMode ? (
+              <div>
+                <Input
+                  variant="bordered"
+                  className="mt-2 w-full"
+                  value={commentContent}
+                  onChange={(e) => setCommentContent(e.target.value)}
+                />
+                <div className="mt-3 flex gap-2 justify-end">
+                  <Button onPress={() => setIsInEditMode(false)}>Cancel</Button>
+                  <Button
+                    isDisabled={commentContent.trim() == ""}
+                    onPress={handleEditComment}
+                    color="primary"
+                  >
+                    Edit
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-default-700 wrap-break-word">
+                {comment.content}
+              </p>
+            )}
           </div>
 
-          {/* {(comment.commentCreator._id == userData?._id ||
-            postCreatorId == userData?._id) && (
+          {canManageComment && (
             <Dropdown placement="bottom-end">
               <DropdownTrigger>
                 <Button
@@ -92,12 +95,15 @@ const response = await editComment(comment.post, comment._id, formData);
                 </Button>
               </DropdownTrigger>
 
-              <DropdownMenu aria-label="Profile Actions" variant="flat">
+              <DropdownMenu aria-label="Comment Actions" variant="flat">
                 <DropdownItem
                   key="edit"
                   color="warning"
                   startContent={<Edit2 size={14} />}
-                  onPress={() => setIsInEditMode(true)}
+                  onPress={() => {
+                    setCommentContent(comment.content);
+                    setIsInEditMode(true);
+                  }}
                 >
                   Edit
                 </DropdownItem>
@@ -112,7 +118,7 @@ const response = await editComment(comment.post, comment._id, formData);
                 </DropdownItem>
               </DropdownMenu>
             </Dropdown>
-          )} */}
+          )}
         </div>
 
         <span className="text-xs text-default-400 ml-3 mt-1 block">
@@ -122,4 +128,3 @@ const response = await editComment(comment.post, comment._id, formData);
     </div>
   );
 }
-

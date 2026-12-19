@@ -1,4 +1,6 @@
-export const EyeSlashFilledIcon = (props: any) => {
+import type { SVGProps } from "react";
+
+export function EyeSlashFilledIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
       aria-hidden="true"
@@ -32,5 +34,4 @@ export const EyeSlashFilledIcon = (props: any) => {
       />
     </svg>
   );
-};
-
+}

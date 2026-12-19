@@ -42,7 +42,7 @@ import * as zod from "zod"
      data.password == data.rePassword
   );
 },
-{error: "password and confirm password must match", path: ["repassword"] },
+{error: "password and confirm password must match", path: ["rePassword"] },
 );
 
 
